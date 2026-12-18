@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataMerge Studio — Python Backend Edition</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#006948',
+            'primary-hover': '#00855D',
+            secondary: '#C0EDD3',
+            surface: '#F5FBF5',
+            card: '#FFFFFF',
+            borderc: '#BCCAC0',
+            textmain: '#171D19',
+            textsub: '#3D4A42',
+            errorc: '#BA1A1A',
+            errorbg: '#FFDAD6',
+          },
+          fontFamily: {
+            headline: ['"Alata"', 'sans-serif'],
+            body: ['"Instrument Sans"', 'sans-serif'],
+            mono: ['"Red Hat Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .dropzone-active { border-color: #006948 !important; background-color: #C0EDD3 !important; }
+  </style>
+</head>
+<body class="bg-surface text-textmain font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-card border-b border-borderc sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="font-headline text-lg leading-tight">DataMerge Studio</div>
+          <div class="text-xs text-textsub font-medium">FastAPI + Pandas Engine • ZIP / RAR / Excel / CSV</div>
+        </div>
+      </div>
+      <button id="btn-reset" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-borderc bg-white text-sm font-medium text-textsub hover:bg-errorbg hover:text-errorc transition">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Sesi
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+    <!-- Stepper -->
+    <nav class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <a href="#step-1" class="bg-card border border-primary rounded-xl p-4 flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center font-mono text-xs shrink-0">1</span>
+        <div>
+          <div class="text-sm font-semibold">Unggah &amp; Ekstrak</div>
+          <div class="text-xs text-textsub">ZIP, RAR, XLSX, XLS, CSV</div>
+        </div>
+      </a>
+      <a href="#step-2" class="bg-card border border-borderc rounded-xl p-4 flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-emerald-100 text-primary flex items-center justify-center font-mono text-xs shrink-0">2</span>
+        <div>
+          <div class="text-sm font-semibold">Pilih &amp; Atur Olah Data</div>
+          <div class="text-xs text-textsub">Centang sheet, mode &amp; pembersihan</div>
+        </div>
+      </a>
+      <a href="#step-3" class="bg-card border border-borderc rounded-xl p-4 flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-emerald-100 text-primary flex items-center justify-center font-mono text-xs shrink-0">3</span>
+        <div>
+          <div class="text-sm font-semibold">Lihat &amp; Unduh Hasil</div>
+          <div class="text-xs text-textsub">Pratinjau cepat &amp; export file</div>
+        </div>
+      </a>
+    </nav>
+
+    <!-- Banner Alert -->
+    <div id="alert-banner" hidden class="rounded-xl border border-borderc bg-card p-4 flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2">
+        <i data-lucide="info" class="w-5 h-5 text-primary mt-0.5 shrink-0"></i>
+        <div>
+          <div id="alert-title" class="text-sm font-semibold"></div>
+          <div id="alert-msg" class="text-sm text-textsub"></div>
+        </div>
+      </div>
+      <button id="btn-close-alert" type="button" class="text-textsub hover:text-textmain"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <!-- STEP 1 -->
+    <section id="step-1" class="bg-card border border-borderc rounded-xl p-6 flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-headline text-xl">1. Unggah File Data &amp; Arsip</h2>
+          <p class="text-sm text-textsub">File <span class="font-mono">.zip</span> dan <span class="font-mono">.rar</span> akan otomatis diekstrak oleh Python termasuk folder bertingkat.</p>
+        </div>
+        <span class="font-mono text-xs px-3 py-1 rounded-full bg-emerald-50 text-primary border border-emerald-200">.xlsx • .xls • .csv • .zip • .rar</span>
+      </div>
+
+      <div id="drop-zone" class="border-2 border-dashed border-borderc bg-surface rounded-xl p-10 flex flex-col items-center justify-center text-center gap-3 cursor-pointer hover:border-primary transition">
+        <div class="w-14 h-14 rounded-full bg-secondary text-primary flex items-center justify-center">
+          <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+        </div>
+        <div class="font-semibold">Seret &amp; lepas file atau arsip ke sini</div>
+        <div class="text-sm text-textsub">atau klik tombol di bawah untuk memilih banyak file sekaligus</div>
+        <button id="btn-pick" type="button" class="mt-1 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition">
+          <i data-lucide="folder-plus" class="w-4 h-4"></i> Pilih File dari Perangkat
+        </button>
+        <input id="file-input" type="file" multiple accept=".xlsx,.xls,.csv,.zip,.rar" class="hidden" />
+      </div>
+
+      <div id="progress-box" hidden class="bg-surface border border-borderc rounded-lg p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs font-semibold">
+          <span id="progress-text" class="flex items-center gap-2"><i data-lucide="loader-2" class="w-4 h-4 animate-spin text-primary"></i> Memproses...</span>
+          <span id="progress-pct" class="font-mono text-primary">0%</span>
+        </div>
+        <div class="w-full h-2 bg-emerald-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-primary transition-all" style="width:0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section id="step-2" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Daftar File -->
+      <div class="lg:col-span-7 bg-card border border-borderc rounded-xl p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-borderc pb-3">
+          <div>
+            <h2 class="font-headline text-xl">2. Daftar File &amp; Sheet</h2>
+            <p class="text-sm text-textsub">Centang file dan sheet yang ingin digabungkan.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-select-all" type="button" class="px-3 py-1.5 rounded-lg border border-borderc text-xs font-semibold hover:bg-surface">Pilih Semua</button>
+            <button id="btn-unselect-all" type="button" class="px-3 py-1.5 rounded-lg border border-borderc text-xs font-semibold hover:bg-surface">Kosongkan</button>
+          </div>
+        </div>
+        <div id="file-list-empty" class="py-10 text-center text-sm text-textsub">Belum ada file yang diunggah.</div>
+        <div id="file-list" class="flex flex-col gap-3"></div>
+      </div>
+
+      <!-- Pengaturan -->
+      <div class="lg:col-span-5 bg-card border border-borderc rounded-xl p-6 flex flex-col gap-4">
+        <div class="border-b border-borderc pb-3">
+          <h2 class="font-headline text-xl">Pengaturan Olah Data</h2>
+          <p class="text-sm text-textsub">Diproses di backend Python (Pandas).</p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-semibold uppercase tracking-wide text-textsub">Mode Penggabungan</label>
+          <select id="opt-mode" class="rounded-lg border-borderc text-sm focus:border-primary focus:ring-primary">
+            <option value="vertical">Gabung Vertikal (Append / Tumpuk Baris)</option>
+            <option value="horizontal">Gabung Horizontal (Merge / Join Kolom Kunci)</option>
+          </select>
+        </div>
+
+        <div id="join-options" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-surface border border-borderc">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold">Nama Kolom Kunci</label>
+            <input id="opt-join-key" type="text" placeholder="contoh: ID / NIK" class="rounded-lg border-borderc text-sm focus:border-primary focus:ring-primary" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold">Tipe Join</label>
+            <select id="opt-join-how" class="rounded-lg border-borderc text-sm focus:border-primary focus:ring-primary">
+              <option value="outer">Outer (Semua Data)</option>
+              <option value="inner">Inner (Hanya Cocok)</option>
+              <option value="left">Left (Ikuti File Pertama)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 text-sm">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="opt-source" type="checkbox" checked class="mt-0.5 rounded border-borderc text-primary focus:ring-primary" />
+            <span>Tambahkan kolom <b>Sumber_File</b> &amp; <b>Nama_Sheet</b></span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="opt-empty" type="checkbox" checked class="mt-0.5 rounded border-borderc text-primary focus:ring-primary" />
+            <span>Hapus baris kosong otomatis</span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="opt-trim" type="checkbox" checked class="mt-0.5 rounded border-borderc text-primary focus:ring-primary" />
+            <span>Rapikan spasi berlebih (<i>trim whitespace</i>)</span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="opt-dup" type="checkbox" class="mt-0.5 rounded border-borderc text-primary focus:ring-primary" />
+            <span>Hapus data duplikat</span>
+          </label>
+        </div>
+
+        <button id="btn-merge" type="button" disabled class="mt-2 w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-hover disabled:opacity-40 disabled:pointer-events-none transition">
+          <i data-lucide="combine" class="w-4 h-4"></i> Gabungkan Data Sekarang
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section id="step-3" class="flex flex-col gap-4">
+      <!-- Stats -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-card border border-borderc rounded-xl p-4">
+          <div class="text-xs font-semibold text-textsub">Total File Digabung</div>
+          <div id="stat-files" class="font-headline text-2xl mt-1">0</div>
+        </div>
+        <div class="bg-card border border-borderc rounded-xl p-4">
+          <div class="text-xs font-semibold text-textsub">Total Baris</div>
+          <div id="stat-rows" class="font-headline text-2xl mt-1">0</div>
+        </div>
+        <div class="bg-card border border-borderc rounded-xl p-4">
+          <div class="text-xs font-semibold text-textsub">Total Kolom</div>
+          <div id="stat-cols" class="font-headline text-2xl mt-1">0</div>
+        </div>
+        <div class="bg-card border border-borderc rounded-xl p-4">
+          <div class="text-xs font-semibold text-textsub">Waktu Proses</div>
+          <div id="stat-time" class="font-headline text-2xl mt-1 text-primary">0 dtk</div>
+        </div>
+      </div>
+
+      <!-- Table Card -->
+      <div class="bg-card border border-borderc rounded-xl overflow-hidden">
+        <div class="p-4 border-b border-borderc bg-surface flex flex-wrap items-center justify-between gap-3">
+          <h2 class="font-headline text-xl">3. Pratinjau &amp; Unduh Hasil</h2>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="filter-col" class="rounded-lg border-borderc text-sm focus:border-primary focus:ring-primary">
+              <option value="">Semua Kolom</option>
+            </select>
+            <input id="search-input" type="search" placeholder="Cari data..." class="rounded-lg border-borderc text-sm focus:border-primary focus:ring-primary w-full sm:w-56" />
+          </div>
+        </div>
+
+        <div class="w-full max-h-[460px] overflow-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead id="preview-thead" class="sticky top-0 bg-emerald-50 border-b border-borderc z-10">
+              <tr><th class="px-4 py-3 font-semibold text-textsub">Pratinjau Data</th></tr>
+            </thead>
+            <tbody id="preview-tbody" class="divide-y divide-borderc">
+              <tr><td class="px-4 py-10 text-center text-textsub">Belum ada data gabungan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="p-4 border-t border-borderc bg-surface flex flex-wrap items-center justify-between gap-3">
+          <span id="page-info" class="text-xs font-medium text-textsub">Menampilkan 0 baris</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-prev" type="button" disabled class="px-3 py-1.5 rounded-lg border border-borderc bg-white text-xs font-semibold disabled:opacity-40">Sebelumnya</button>
+            <span id="page-badge" class="font-mono text-xs px-2">1 / 1</span>
+            <button id="btn-next" type="button" disabled class="px-3 py-1.5 rounded-lg border border-borderc bg-white text-xs font-semibold disabled:opacity-40">Berikutnya</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Card -->
+      <div class="bg-card border border-borderc rounded-xl p-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="flex-1 max-w-md flex flex-col gap-1">
+          <label class="text-xs font-semibold">Nama File Output</label>
+          <input id="export-name" type="text" value="gabungan_data_terolah" class="rounded-lg border-borderc text-sm focus:border-primary focus:ring-primary" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-dl-csv" type="button" disabled class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-secondary text-primary font-semibold text-sm hover:opacity-90 disabled:opacity-40">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Unduh CSV (.csv)
+          </button>
+          <button id="btn-dl-xlsx" type="button" disabled class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-white font-semibold text-sm hover:bg-primary-hover disabled:opacity-40">
+            <i data-lucide="download" class="w-4 h-4"></i> Unduh Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      sessionId: null,
+      files: [],       // { file_id, name, size, archive_source, sheets: [{name, row_count, selected}] }
+      page: 1,
+      pageSize: 50,
+      totalPages: 1,
+      hasMerged: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showAlert(title, msg) {
+      $('alert-title').textContent = title;
+      $('alert-msg').textContent = msg;
+      $('alert-banner').hidden = false;
+    }
+
+    function setProgress(show, pct = 0, text = '') {
+      $('progress-box').hidden = !show;
+      if (show) {
+        $('progress-bar').style.width = pct + '%';
+        $('progress-pct').textContent = pct + '%';
+        if (text) $('progress-text').innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-primary"></i> ${text}`;
+        lucide.createIcons();
+      }
+    }
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function uploadFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      const fd = new FormData();
+      for (const f of fileList) fd.append('files', f);
+
+      setProgress(true, 35, `Mengunggah & mengekstrak ${fileList.length} file di Python...`);
+      try {
+        const url = state.sessionId ? `/api/upload?session_id=${encodeURIComponent(state.sessionId)}` : '/api/upload';
+        const res = await fetch(url, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Gagal mengunggah file.');
+
+        state.sessionId = data.session_id;
+        data.files.forEach(f => {
+          f.sheets = f.sheets.map(s => ({ ...s, selected: true }));
+          state.files.push(f);
+        });
+        if (data.errors && data.errors.length) {
+          showAlert('Catatan Ekstraksi', data.errors.join(' | '));
+        }
+        renderFileList();
+      } catch (e) {
+        showAlert('Gagal Upload', e.message);
+      } finally {
+        setProgress(false);
+      }
+    }
+
+    function renderFileList() {
+      const empty = state.files.length === 0;
+      $('file-list-empty').hidden = !empty;
+      $('btn-merge').disabled = empty;
+
+      $('file-list').innerHTML = state.files.map((f, fIdx) => `
+        <div class="border border-borderc rounded-lg p-3 flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-semibold text-sm break-all">${esc(f.name)}</div>
+              ${f.archive_source ? `<div class="text-xs font-mono text-primary">Arsip: ${esc(f.archive_source)}</div>` : ''}
+            </div>
+            <button type="button" onclick="removeFile(${fIdx})" class="text-textsub hover:text-errorc p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${f.sheets.map((s, sIdx) => `
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-borderc bg-surface text-xs cursor-pointer">
+                <input type="checkbox" ${s.selected ? 'checked' : ''} onchange="toggleSheet(${fIdx}, ${sIdx}, this.checked)" class="rounded border-borderc text-primary focus:ring-primary" />
+                <span>${esc(s.name)}</span>
+                <span class="font-mono text-textsub">(${s.row_count})</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    window.toggleSheet = (fIdx, sIdx, checked) => { state.files[fIdx].sheets[sIdx].selected = checked; };
+    window.removeFile = (fIdx) => { state.files.splice(fIdx, 1); renderFileList(); };
+
+    async function runMerge() {
+      const selected = [];
+      state.files.forEach(f => f.sheets.forEach(s => {
+        if (s.selected) selected.push({ file_id: f.file_id, sheet_name: s.name });
+      }));
+      if (!selected.length) return showAlert('Pilih Sheet', 'Centang minimal satu sheet terlebih dahulu.');
+
+      setProgress(true, 60, 'Menggabungkan & membersihkan data dengan Pandas...');
+      try {
+        const res = await fetch('/api/merge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            session_id: state.sessionId,
+            selected,
+            mode: $('opt-mode').value,
+            join_key: $('opt-join-key').value.trim() || null,
+            join_how: $('opt-join-how').value,
+            add_source: $('opt-source').checked,
+            remove_empty: $('opt-empty').checked,
+            trim_whitespace: $('opt-trim').checked,
+            remove_duplicates: $('opt-dup').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Gagal menggabungkan data.');
+
+        state.hasMerged = true;
+        state.page = 1;
+        $('stat-files').textContent = data.total_files.toLocaleString('id-ID');
+        $('stat-rows').textContent = data.total_rows.toLocaleString('id-ID');
+        $('stat-cols').textContent = data.total_cols.toLocaleString('id-ID');
+        $('stat-time').textContent = `${data.process_time_sec} dtk`;
+        $('btn-dl-csv').disabled = false;
+        $('btn-dl-xlsx').disabled = false;
+
+        $('filter-col').innerHTML = `<option value="">Semua Kolom</option>` +
+          data.columns.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+
+        await loadPreview();
+      } catch (e) {
+        showAlert('Kesalahan Penggabungan', e.message);
+      } finally {
+        setProgress(false);
+      }
+    }
+
+    async function loadPreview() {
+      if (!state.hasMerged) return;
+      const params = new URLSearchParams({
+        session_id: state.sessionId,
+        page: state.page,
+        page_size: state.pageSize,
+        search: $('search-input').value.trim(),
+        filter_col: $('filter-col').value,
+        filter_val: $('filter-col').value ? $('search-input').value.trim() : '',
+      });
+      if ($('filter-col').value) params.set('search', '');
+
+      const res = await fetch(`/api/preview?${params}`);
+      const data = await res.json();
+      if (!res.ok) return showAlert('Gagal Memuat Tabel', data.detail);
+
+      state.totalPages = data.total_pages;
+      $('preview-thead').innerHTML = `<tr><th class="px-4 py-2.5 font-mono text-xs text-textsub">#</th>` +
+        data.columns.map(c => `<th class="px-4 py-2.5 font-semibold whitespace-nowrap">${esc(c)}</th>`).join('') + `</tr>`;
+
+      const startNo = (data.page - 1) * data.page_size;
+      $('preview-tbody').innerHTML = data.rows.length
+        ? data.rows.map((r, i) => `
+            <tr class="hover:bg-surface">
+              <td class="px-4 py-2 font-mono text-xs text-textsub">${startNo + i + 1}</td>
+              ${r.map(cell => `<td class="px-4 py-2 whitespace-nowrap">${esc(cell)}</td>`).join('')}
+            </tr>`).join('')
+        : `<tr><td colspan="${data.columns.length + 1}" class="px-4 py-8 text-center text-textsub">Tidak ada data cocok.</td></tr>`;
+
+      $('page-info').textContent = `Total cocok: ${data.total_filtered.toLocaleString('id-ID')} baris`;
+      $('page-badge').textContent = `${data.page} / ${data.total_pages}`;
+      $('btn-prev').disabled = data.page <= 1;
+      $('btn-next').disabled = data.page >= data.total_pages;
+    }
+
+    function downloadExport(fmt) {
+      if (!state.hasMerged) return;
+      const name = encodeURIComponent($('export-name').value.trim() || 'gabungan_data_terolah');
+      window.location.href = `/api/export?session_id=${encodeURIComponent(state.sessionId)}&fmt=${fmt}&filename=${name}`;
+    }
+
+    // Event Listeners
+    $('btn-pick').onclick = (e) => { e.stopPropagation(); $('file-input').click(); };
+    $('drop-zone').onclick = () => $('file-input').click();
+    $('file-input').onchange = (e) => { uploadFiles(e.target.files); e.target.value = ''; };
+    $('drop-zone').ondragover = (e) => { e.preventDefault(); $('drop-zone').classList.add('dropzone-active'); };
+    $('drop-zone').ondragleave = () => $('drop-zone').classList.remove('dropzone-active');
+    $('drop-zone').ondrop = (e) => { e.preventDefault(); $('drop-zone').classList.remove('dropzone-active'); uploadFiles(e.dataTransfer.files); };
+
+    $('opt-mode').onchange = (e) => { $('join-options').hidden = e.target.value !== 'horizontal'; };
+    $('btn-select-all').onclick = () => { state.files.forEach(f => f.sheets.forEach(s => s.selected = true)); renderFileList(); };
+    $('btn-unselect-all').onclick = () => { state.files.forEach(f => f.sheets.forEach(s => s.selected = false)); renderFileList(); };
+    $('btn-merge').onclick = runMerge;
+
+    let searchTimer;
+    $('search-input').oninput = () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { state.page = 1; loadPreview(); }, 250);
+    };
+    $('filter-col').onchange = () => { state.page = 1; loadPreview(); };
+    $('btn-prev').onclick = () => { if (state.page > 1) { state.page--; loadPreview(); } };
+    $('btn-next').onclick = () => { if (state.page < state.totalPages) { state.page++; loadPreview(); } };
+
+    $('btn-dl-csv').onclick = () => downloadExport('csv');
+    $('btn-dl-xlsx').onclick = () => downloadExport('xlsx');
+    $('btn-close-alert').onclick = () => { $('alert-banner').hidden = true; };
+
+    $('btn-reset').onclick = async () => {
+      if (state.sessionId) await fetch(`/api/session/${state.sessionId}`, { method: 'DELETE' });
+      location.reload();
+    };
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
